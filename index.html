@@ -1,15 +1,53 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Transposeur</title>
-<style>body{font:18px system-ui;max-width:34rem;margin:0 auto;padding:16px}select,input,button{font:inherit;padding:12px;width:100%;margin:6px 0}
-.r{font-size:2rem;margin:12px 0}small{color:#666}</style>
-<h1>Noté → réel</h1><p>réel = noté + t. Choisissez un instrument et une note.</p>
-<select id=i></select><input id=n value="c4" aria-label="note"><button id=b>▶ Écouter le son réel</button>
-<div class=r id=o></div><small>t = <span id=t></span> demi-tons. CC0.</small>
+<title>Pupitre — outils</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mu:#666;--ac:#7a1f2b;--bad:#b3261e;--ln:#ddd}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mu:#aaa;--ac:#e08a96;--bad:#ff8a80;--ln:#333}}
+body{font:17px system-ui;background:var(--bg);color:var(--fg);max-width:40rem;margin:0 auto;padding:12px 16px 60px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button{flex:1;min-width:6rem}
+select,input,textarea,button{font:inherit;padding:11px;width:100%;margin:5px 0;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:8px}
+button{cursor:pointer}button.on,button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;gap:8px}.row>*{flex:1}small,.mu{color:var(--mu)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+.bad{color:var(--bad);font-weight:600}.big{font-size:2rem;margin:10px 0}section{display:none}section.on{display:block}
+</style>
+<header class=row><h1 style="margin:6px 0;font-size:1.3rem" id=ttl></h1><select id=lg style="max-width:5rem"><option>fr<option>pl</select></header>
+<nav id=nav></nav>
+<section id=s_mel><p class=mu id=h_mel></p><textarea id=line rows=2>c4 d4 e4 f4 g4/2 g4/2 a4 g4*2</textarea>
+<div class=row><input id=bpm type=number value=100 aria-label=BPM><button id=play class=p></button><button id=dl></button></div>
+<table id=tab></table></section>
+<section id=s_nr><select id=i></select><input id=n value="c4"><div class=big id=o></div><small id=tt></small></section>
+<section id=s_key><p class=mu id=h_key></p><select id=ki></select><select id=kp></select><div class=big id=ko></div></section>
+<section id=s_tmp><p class=mu id=h_tmp></p><button id=tap class=p style="padding:34px"></button><div class=big id=bo>—</div>
+<div class=row><input id=nb type=number value=32><input id=nn type=number value=4><input id=nbpm type=number value=100></div><div class=big id=no></div></section>
+<p class=mu><small>CC0 · <a href="https://github.com/patrykochman98-arch/theorie-outils" style="color:inherit">GitHub</a></small></p>
 <script type=module>
 import {INSTRUMENTS,parseNote,noteName,sounding} from './transpose.js';
-const i=document.getElementById('i'),n=document.getElementById('n'),o=document.getElementById('o'),t=document.getElementById('t');
-for(const k of Object.keys(INSTRUMENTS))i.add(new Option(k,k));
-function go(){try{const p=sounding(parseNote(n.value),i.value);o.textContent=n.value+' → '+noteName(p);t.textContent=INSTRUMENTS[i.value];return p}catch(e){o.textContent='Note : ex. c4, Bb3, f#5';}}
-let ac;b.onclick=()=>{const p=go();if(p==null)return;ac??=new AudioContext();const x=ac.createOscillator(),g=ac.createGain();x.frequency.value=440*2**((p-69)/12);g.gain.value=.15;x.connect(g).connect(ac.destination);x.start();x.stop(ac.currentTime+.8)};
-i.onchange=n.oninput=go;go();
+import {writtenKey} from './key.js';import {parseLine,allParts,toMidi} from './melody.js';
+import {barsToSeconds,fmt,bpmFromTaps,termFor} from './tempo.js';
+const T={fr:{ttl:'Pupitre — outils du chef',tabs:['Mélodie','Noté → réel','Tonalité','Tempo'],h_mel:'Écrivez la ligne en SON RÉEL (ex. c4 d4/2 r e4*2). Voyez la partie de chaque instrument, les notes hors tessiture, écoutez, exportez en MIDI.',play:'▶ Écouter',dl:'⬇ MIDI',inst:'Instrument',part:'Partie écrite',pb:'Problèmes',h_key:'Tonalité réelle (majeur) → tonalité écrite pour l’instrument.',kk:'Tonalité réelle',tap:'Tapotez le temps',h_tmp:'Tapotez au rythme de la musique (3 fois ou plus). Plus bas : durée de N mesures.',dur:'mesures / temps par mesure / tempo',v:{aigu:'aigu',  'trop aigu':'trop aigu','trop grave':'trop grave'}},
+pl:{ttl:'Pupitre — narzędzia dyrygenta',tabs:['Melodia','Zapis → brzmienie','Tonacja','Tempo'],h_mel:'Wpisz linię jako DŹWIĘK RZECZYWISTY (np. c4 d4/2 r e4*2). Zobacz partię każdego instrumentu, nuty poza skalą, posłuchaj, wyeksportuj MIDI.',play:'▶ Odtwórz',dl:'⬇ MIDI',inst:'Instrument',part:'Partia zapisana',pb:'Problemy',h_key:'Tonacja rzeczywista (dur) → tonacja zapisana dla instrumentu.',kk:'Tonacja rzeczywista',tap:'Stukaj w tempo',h_tmp:'Stukaj w rytm muzyki (min. 3 razy). Niżej: czas trwania N taktów.',dur:'takty / miary w takcie / tempo',v:{aigu:'wysoko','trop aigu':'za wysoko','trop grave':'za nisko'}}};
+const $=id=>document.getElementById(id);let L=localStorage.getItem('lg')||'fr';$('lg').value=L;
+const secs=['s_mel','s_nr','s_key','s_tmp'];let cur=0;
+function ui(){const t=T[L];$('ttl').textContent=t.ttl;['h_mel','h_key','h_tmp','play','dl','tap'].forEach(k=>$(k).textContent=t[k]);
+$('nav').replaceChildren(...t.tabs.map((x,k)=>{const b=document.createElement('button');b.textContent=x;b.className=k==cur?'on':'';b.onclick=()=>{cur=k;ui()};return b}));
+secs.forEach((s,k)=>$(s).className=k==cur?'on':'');$('tt').textContent='';melody();nr();key();tmp()}
+function aud(){return aud.c??=new AudioContext()}
+function tone(p,at,d){const c=aud(),x=c.createOscillator(),g=c.createGain();x.type='triangle';x.frequency.value=440*2**((p-69)/12);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.2,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+d);x.connect(g).connect(c.destination);x.start(at);x.stop(at+d+.05)}
+function melody(){const t=T[L];let l;try{l=parseLine($('line').value)}catch(e){$('tab').innerHTML='<tr><td class=bad>'+e.message;return}
+const rows=allParts(l).map(r=>'<tr><td>'+r.inst+'</td><td>'+r.part.map(n=>n.midi==null?'r':n.name).join(' ')+'</td><td class='+(r.problems?'bad':'')+'>'+(r.part.filter(n=>n.verdict!='ok'&&n.verdict!='inconnu').map(n=>n.name+' '+(t.v[n.verdict]||n.verdict)).join(', ')||'✓')+'</td></tr>');
+$('tab').innerHTML='<tr><th>'+t.inst+'<th>'+t.part+'<th>'+t.pb+rows.join('')}
+$('line').oninput=melody;
+$('play').onclick=()=>{let l;try{l=parseLine($('line').value)}catch{return}const c=aud(),b=60/Number($('bpm').value||100);let at=c.currentTime+.05;for(const n of l){if(n.midi!=null)tone(n.midi,at,n.beats*b*.9);at+=n.beats*b}};
+$('dl').onclick=()=>{const l=parseLine($('line').value),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toMidi(l,Number($('bpm').value||100))],{type:'audio/midi'}));a.download='ligne.mid';a.click()};
+for(const k of Object.keys(INSTRUMENTS)){$('i').add(new Option(k,k));$('ki').add(new Option(k,k))}
+['do','do♯','ré','mi♭','mi','fa','fa♯','sol','la♭','la','si♭','si'].forEach((x,k)=>$('kp').add(new Option(x+' majeur',k)));
+function nr(){try{const p=sounding(parseNote($('n').value),$('i').value);$('o').textContent=$('n').value+' → '+noteName(p);$('tt').textContent='t = '+INSTRUMENTS[$('i').value]}catch{$('o').textContent='ex. c4, Bb3, f#5'}}
+$('i').onchange=$('n').oninput=nr;
+function key(){const k=writtenKey(Number($('kp').value),$('ki').value),s=k.signature;$('ko').textContent=k.name+' — '+(s==0?'0':Math.abs(s)+(s>0?'♯':'♭'))+(k.hard?' ⚠':'')}
+$('ki').onchange=$('kp').onchange=key;
+let taps=[];$('tap').onclick=()=>{const n=performance.now()/1000;if(taps.length&&n-taps.at(-1)>3)taps=[];taps.push(n);const b=bpmFromTaps(taps.slice(-9));$('bo').textContent=b?b+' · '+termFor(b):'…';if(b)$('nbpm').value=b;tmp()};
+function tmp(){const s=barsToSeconds(+$('nb').value,+$('nn').value,+$('nbpm').value);$('no').textContent=isFinite(s)?fmt(s):'—'}
+['nb','nn','nbpm'].forEach(x=>$(x).oninput=tmp);
+$('lg').onchange=()=>{L=$('lg').value;try{localStorage.setItem('lg',L)}catch{}ui()};ui();
 </script></html>

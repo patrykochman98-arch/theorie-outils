@@ -17,3 +17,11 @@ assert.equal(checkRange('Flûte', 55), 'trop grave'); assert.equal(checkRange('F
 assert.equal(barsToSeconds(32, 4, 120), 64); assert.equal(fmt(64), '1:04'); assert.equal(fmt(59.7), '1:00');
 assert.equal(bpmFromTaps([0, 0.5, 1.0, 1.5, 2.0]), 120); assert.equal(bpmFromTaps([0, 0.5, 1.0, 1.9, 2.4, 2.9]), 120); assert.equal(termFor(100), 'Andante');
 console.log('ok 2');
+import { parseLine, partFor, problems, toMidi, allParts } from './melody.js';
+const L = parseLine('c4 d4/2 r e4*2');
+assert.equal(L.length, 4); assert.equal(L[1].beats, 0.5); assert.equal(L[2].midi, null);
+assert.deepEqual(partFor(parseLine('bb3'), 'Clarinette en Si♭').map((n) => n.name), ['do4']);
+assert.ok(problems(partFor(parseLine('c2'), 'Flûte')).length === 1); // do2 écrit pour flûte = trop grave
+const mid = toMidi(parseLine('c4 d4 e4'), 120); assert.equal(String.fromCharCode(...mid.slice(0, 4)), 'MThd'); assert.equal(mid[mid.length - 1], 0);
+assert.equal(allParts(parseLine('c4')).length, Object.keys((await import('./transpose.js')).INSTRUMENTS).length);
+console.log('ok 3');
