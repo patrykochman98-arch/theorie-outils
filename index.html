@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transposeur</title>
+<style>body{font:18px system-ui;max-width:34rem;margin:0 auto;padding:16px}select,input,button{font:inherit;padding:12px;width:100%;margin:6px 0}
+.r{font-size:2rem;margin:12px 0}small{color:#666}</style>
+<h1>Noté → réel</h1><p>réel = noté + t. Choisissez un instrument et une note.</p>
+<select id=i></select><input id=n value="c4" aria-label="note"><button id=b>▶ Écouter le son réel</button>
+<div class=r id=o></div><small>t = <span id=t></span> demi-tons. CC0.</small>
+<script type=module>
+import {INSTRUMENTS,parseNote,noteName,sounding} from './transpose.js';
+const i=document.getElementById('i'),n=document.getElementById('n'),o=document.getElementById('o'),t=document.getElementById('t');
+for(const k of Object.keys(INSTRUMENTS))i.add(new Option(k,k));
+function go(){try{const p=sounding(parseNote(n.value),i.value);o.textContent=n.value+' → '+noteName(p);t.textContent=INSTRUMENTS[i.value];return p}catch(e){o.textContent='Note : ex. c4, Bb3, f#5';}}
+let ac;b.onclick=()=>{const p=go();if(p==null)return;ac??=new AudioContext();const x=ac.createOscillator(),g=ac.createGain();x.frequency.value=440*2**((p-69)/12);g.gain.value=.15;x.connect(g).connect(ac.destination);x.start();x.stop(ac.currentTime+.8)};
+i.onchange=n.oninput=go;go();
+</script></html>
